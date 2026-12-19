@@ -29,15 +29,7 @@ func wouldBlock(_ code: Int32) -> Bool {
 
 /// Creates a non-blocking, close-on-exec TCP socket for the address family.
 func makeStreamSocket(family: Int32) throws(NetError) -> Int32 {
-    let fd = socket(family, streamSocketType, 0)
-    guard fd >= 0 else { throw lastError("socket") }
-    do {
-        try configureAccepted(fd)
-    } catch {
-        _ = close(fd)
-        throw error
-    }
-    return fd
+    try makeSocket(family: family, type: streamSocketType)
 }
 
 /// Makes a descriptor non-blocking and close-on-exec, and stops `SIGPIPE` on Darwin.

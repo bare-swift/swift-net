@@ -1,13 +1,13 @@
 # swift-net
 
-Non-blocking TCP for Swift concurrency, with `async` accept, connect, read and write. It's built on [swift-poll](https://github.com/bare-swift/swift-poll) and translated from the TCP part of the Rust [`async-io`](https://crates.io/crates/async-io) crate. It's Sendable and Foundation-free, and it doesn't use Dispatch.
+Non-blocking TCP, UDP and Unix domain sockets for Swift concurrency, with `async` accept, connect, read, write, send and receive. It's built on [swift-poll](https://github.com/bare-swift/swift-poll) and translated from the networking part of the Rust [`async-io`](https://crates.io/crates/async-io) crate. It's Sendable and Foundation-free, and it doesn't use Dispatch.
 
 Part of the [bare-swift](https://github.com/bare-swift) ecosystem. The design is [RFC-0047](https://github.com/bare-swift/bare-swift/blob/main/rfcs/0047-io-reactor-design.md).
 
 ## Install
 
 ```swift
-.package(url: "https://github.com/bare-swift/swift-net.git", from: "0.1.0")
+.package(url: "https://github.com/bare-swift/swift-net.git", from: "0.2.0")
 ```
 
 ```swift
@@ -39,6 +39,15 @@ try await stream.write(Array("hello".utf8))
 let reply = try await withTimeout(.seconds(5)) { () throws(NetError) in
     try await stream.read()
 }
+
+// UDP.
+let socket = try UDPSocket.bind(.v4(.loopback, port: 0))
+try await socket.send(Array("ping".utf8), to: try SocketAddress("127.0.0.1:9000"))
+let (datagram, sender) = try await socket.receiveFrom()
+
+// Unix domain sockets.
+let unixListener = try UnixListener.bind(path: "/tmp/app.sock")
+let client = try await UnixStream.connect(path: "/tmp/app.sock")
 ```
 
 - **Cancellation:** a task cancelled while it waits on a socket throws `NetError.cancelled(bytesWritten:)` exactly once. The socket stays open.
@@ -62,7 +71,7 @@ swift run -c release HTTPLoad 64 500      # 64 connections × 500 requests
 
 ## Scope
 
-swift-net 0.1 covers TCP over IPv4 and IPv6. UDP, Unix domain sockets, TLS, DNS, io_uring and Windows are out of scope (RFC-0047).
+swift-net covers TCP and UDP over IPv4 and IPv6, and Unix domain stream and datagram sockets (including Linux abstract addresses). TLS, DNS, io_uring and Windows are out of scope (RFC-0047).
 
 ## License
 

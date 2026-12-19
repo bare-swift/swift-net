@@ -1,7 +1,7 @@
 # ``Net``
 
-Non-blocking TCP for Swift concurrency, built on `swift-poll` and translated from the TCP part of
-the Rust `async-io` crate.
+Non-blocking TCP, UDP and Unix domain sockets for Swift concurrency, built on `swift-poll` and
+translated from the networking part of the Rust `async-io` crate.
 
 ## Overview
 
@@ -41,14 +41,15 @@ nothing, and a cancelled write reports how much it sent. Closing a socket wakes 
 
 ### Concurrency
 
-``TCPStream`` and ``TCPListener`` are `Sendable`. One task may read while another writes. Two
+Every socket type is `Sendable`. One task may read while another writes. Two
 tasks waiting to read (or to write) on the same stream at once is an error,
 ``NetError/concurrentAccess``.
 
 ### Scope
 
-swift-net 0.1 covers TCP over IPv4 and IPv6 with numeric addresses. UDP, Unix domain sockets,
-TLS, DNS resolution, io_uring and Windows are out of scope (RFC-0047).
+swift-net covers TCP and UDP over IPv4 and IPv6 with numeric addresses, and Unix domain
+stream and datagram sockets (including Linux abstract addresses). TLS, DNS resolution, io_uring
+and Windows are out of scope (RFC-0047).
 
 ## Topics
 
@@ -57,6 +58,17 @@ TLS, DNS resolution, io_uring and Windows are out of scope (RFC-0047).
 - ``TCPListener``
 - ``TCPStream``
 - ``Reactor``
+
+### UDP
+
+- ``UDPSocket``
+
+### Unix domain sockets
+
+- ``UnixListener``
+- ``UnixStream``
+- ``UnixDatagram``
+- ``UnixSocketAddress``
 
 ### Addresses
 
