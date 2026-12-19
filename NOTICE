@@ -1,0 +1,16 @@
+swift-net
+Copyright (c) 2026 The bare-swift Project Authors.
+
+This product is licensed under the Apache License, Version 2.0, with LLVM
+exceptions. See LICENSE for details.
+
+This product includes software derived from the following Rust sources:
+
+  async-io  — https://crates.io/crates/async-io  (Apache-2.0 OR MIT)
+  core::net — https://github.com/rust-lang/rust (library/core/src/net/parser.rs)
+              (Apache-2.0 OR MIT)
+
+See those projects for the original source and license. The Swift translation
+is independent; no Rust source is included. The test suite ports the TCP tests
+in async-io 2.7.0 tests/async.rs and the address-parsing tests in Rust's
+library/coretests/tests/net/parser.rs.

@@ -1,0 +1,69 @@
+# swift-net
+
+Non-blocking TCP for Swift concurrency, with `async` accept, connect, read and write. It's built on [swift-poll](https://github.com/bare-swift/swift-poll) and translated from the TCP part of the Rust [`async-io`](https://crates.io/crates/async-io) crate. It's Sendable and Foundation-free, and it doesn't use Dispatch.
+
+Part of the [bare-swift](https://github.com/bare-swift) ecosystem. The design is [RFC-0047](https://github.com/bare-swift/bare-swift/blob/main/rfcs/0047-io-reactor-design.md).
+
+## Install
+
+```swift
+.package(url: "https://github.com/bare-swift/swift-net.git", from: "0.1.0")
+```
+
+```swift
+.product(name: "Net", package: "swift-net")
+```
+
+## Usage
+
+```swift
+import Net
+
+// Server: echo every connection.
+let listener = try TCPListener.bind(.v4(.loopback, port: 8080))
+while true {
+    let (stream, peer) = try await listener.accept()
+    Task {
+        defer { stream.close() }
+        while true {
+            let bytes = try await stream.read()     // Bytes, from swift-bytes
+            if bytes.isEmpty { return }             // peer closed
+            try await stream.write(bytes)
+        }
+    }
+}
+
+// Client, with a deadline.
+let stream = try await TCPStream.connect(to: try SocketAddress("127.0.0.1:8080"))
+try await stream.write(Array("hello".utf8))
+let reply = try await withTimeout(.seconds(5)) { () throws(NetError) in
+    try await stream.read()
+}
+```
+
+- **Cancellation:** a task cancelled while it waits on a socket throws `NetError.cancelled(bytesWritten:)` exactly once. The socket stays open.
+- **Closing:** `close()` wakes any waiting task with `NetError.closed`. Streams also close when they're deinitialized.
+- **Concurrency:** one task may read while another writes. A second concurrent reader (or writer) gets `NetError.concurrentAccess`.
+- **Addresses:** `SocketAddress` parses numeric IPv4 and IPv6 addresses with Rust's `core::net` grammar. There's no DNS resolution.
+
+## How it works
+
+Each socket operation tries the system call first. When the call would block, the task registers interest with a `Reactor` and suspends. The reactor runs one OS thread that waits on a `Poller` (epoll or kqueue). When the socket is ready, it resumes the task, which then retries on its own executor. The reactor thread never runs your code. `Reactor.shared` starts on first use.
+
+## Example
+
+[`Examples/HTTPHello`](Examples/HTTPHello) is a small HTTP/1.1 server built with swift-net and [swift-httparse](https://github.com/bare-swift/swift-httparse). It supports keep-alive. It also includes an in-process load test:
+
+```
+cd Examples/HTTPHello
+swift run HTTPHello 8080                  # curl http://127.0.0.1:8080/
+swift run -c release HTTPLoad 64 500      # 64 connections × 500 requests
+```
+
+## Scope
+
+swift-net 0.1 covers TCP over IPv4 and IPv6. UDP, Unix domain sockets, TLS, DNS, io_uring and Windows are out of scope (RFC-0047).
+
+## License
+
+Apache 2.0 with LLVM exception. See [NOTICE](NOTICE) for the upstream crates' licenses.
