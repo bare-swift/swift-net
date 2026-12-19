@@ -28,6 +28,15 @@ public final class UDPSocket: Sendable {
         self.handle = handle
     }
 
+    /// Takes ownership of `descriptor`, which must be a UDP socket.
+    ///
+    /// The descriptor is made non-blocking and close-on-exec and registered with `reactor`.
+    /// From then on this value closes it. On failure, the descriptor is closed. This is the
+    /// equivalent of async-io's `Async::new` for an existing socket.
+    public convenience init(adopting descriptor: Int32, reactor: Reactor = .shared) throws(NetError) {
+        self.init(handle: try SocketHandle.adopting(descriptor, reactor: reactor))
+    }
+
     /// Creates a UDP socket bound to `address`. Bind to port 0 to get any free port.
     public static func bind(_ address: SocketAddress, reactor: Reactor = .shared) throws(NetError) -> UDPSocket {
         let fd = try makeSocket(family: address.family, type: datagramSocketType)

@@ -21,6 +21,15 @@ public final class UnixListener: Sendable {
         self.handle = handle
     }
 
+    /// Takes ownership of `descriptor`, which must be a listening Unix stream socket.
+    ///
+    /// The descriptor is made non-blocking and close-on-exec and registered with `reactor`.
+    /// From then on this value closes it. On failure, the descriptor is closed. This is the
+    /// equivalent of async-io's `Async::new` for an existing socket.
+    public convenience init(adopting descriptor: Int32, reactor: Reactor = .shared) throws(NetError) {
+        self.init(handle: try SocketHandle.adopting(descriptor, reactor: reactor))
+    }
+
     /// Creates a socket bound to `address` and starts listening.
     public static func bind(
         _ address: UnixSocketAddress, backlog: Int32 = 128, reactor: Reactor = .shared
@@ -99,6 +108,15 @@ public final class UnixStream: Sendable {
 
     init(handle: SocketHandle) {
         self.handle = handle
+    }
+
+    /// Takes ownership of `descriptor`, which must be a connected Unix stream socket.
+    ///
+    /// The descriptor is made non-blocking and close-on-exec and registered with `reactor`.
+    /// From then on this value closes it. On failure, the descriptor is closed. This is the
+    /// equivalent of async-io's `Async::new` for an existing socket.
+    public convenience init(adopting descriptor: Int32, reactor: Reactor = .shared) throws(NetError) {
+        self.init(handle: try SocketHandle.adopting(descriptor, reactor: reactor))
     }
 
     /// Connects to the socket at `address`.
@@ -206,6 +224,15 @@ public final class UnixDatagram: Sendable {
 
     init(handle: SocketHandle) {
         self.handle = handle
+    }
+
+    /// Takes ownership of `descriptor`, which must be a Unix datagram socket.
+    ///
+    /// The descriptor is made non-blocking and close-on-exec and registered with `reactor`.
+    /// From then on this value closes it. On failure, the descriptor is closed. This is the
+    /// equivalent of async-io's `Async::new` for an existing socket.
+    public convenience init(adopting descriptor: Int32, reactor: Reactor = .shared) throws(NetError) {
+        self.init(handle: try SocketHandle.adopting(descriptor, reactor: reactor))
     }
 
     /// Creates a socket bound to `address`.

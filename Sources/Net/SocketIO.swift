@@ -216,3 +216,18 @@ extension SocketHandle {
         return address
     }
 }
+
+extension SocketHandle {
+    /// Takes ownership of an open socket: makes it non-blocking and close-on-exec, and
+    /// registers it with `reactor`. Closes `fd` on failure.
+    static func adopting(_ fd: Int32, reactor: Reactor) throws(NetError) -> SocketHandle {
+        guard fd >= 0 else { throw NetError.system(errno: EBADF, operation: "adopt") }
+        do {
+            try configureAccepted(fd)
+        } catch {
+            _ = Glue.close(fd)
+            throw error
+        }
+        return try SocketHandle(fd: fd, reactor: reactor)
+    }
+}

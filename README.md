@@ -7,7 +7,7 @@ Part of the [bare-swift](https://github.com/bare-swift) ecosystem. The design is
 ## Install
 
 ```swift
-.package(url: "https://github.com/bare-swift/swift-net.git", from: "0.2.0")
+.package(url: "https://github.com/bare-swift/swift-net.git", from: "0.3.0")
 ```
 
 ```swift
@@ -52,6 +52,7 @@ let client = try await UnixStream.connect(path: "/tmp/app.sock")
 
 - **Cancellation:** a task cancelled while it waits on a socket throws `NetError.cancelled(bytesWritten:)` exactly once. The socket stays open.
 - **Closing:** `close()` wakes any waiting task with `NetError.closed`. Streams also close when they're deinitialized.
+- **Existing sockets:** `init(adopting:)` takes ownership of a socket descriptor you already have, such as one inherited from a parent process.
 - **Concurrency:** one task may read while another writes. A second concurrent reader (or writer) gets `NetError.concurrentAccess`.
 - **Addresses:** `SocketAddress` parses numeric IPv4 and IPv6 addresses with Rust's `core::net` grammar. There's no DNS resolution.
 
