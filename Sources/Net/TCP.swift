@@ -159,27 +159,8 @@ public final class TCPStream: Sendable {
         }
     }
 
-    /// Receives into fresh storage, waiting for data as needed.
     private func receive(maxLength: Int, flags: Int32) async throws(NetError) -> [UInt8] {
-        precondition(maxLength > 0, "maxLength must be positive")
-        while true {
-            var code: Int32 = 0
-            let bytes: [UInt8]? = try handle.withDescriptor { fd in
-                var received = -1
-                let buffer = [UInt8](unsafeUninitializedCapacity: maxLength) { buffer, count in
-                    received = recv(fd, buffer.baseAddress, maxLength, flags)
-                    count = max(received, 0)
-                }
-                if received < 0 { code = errno; return nil }
-                return buffer
-            }
-            if let bytes { return bytes }
-            if wouldBlock(code) {
-                try await handle.ready(.read)
-            } else if code != EINTR {
-                throw .system(errno: code, operation: "recv")
-            }
-        }
+        try await handle.receive(maxLength: maxLength, flags: flags)
     }
 
     /// Reads at most `maxLength` bytes, waiting until at least one is available. An empty
@@ -219,24 +200,7 @@ public final class TCPStream: Sendable {
 
     /// Writes all of `bytes`, waiting as often as the socket requires.
     public func write(_ bytes: [UInt8]) async throws(NetError) {
-        var offset = 0
-        while offset < bytes.count {
-            var code: Int32 = 0
-            let sent: Int = try handle.withDescriptor { fd in
-                let n = bytes.withUnsafeBufferPointer { buffer in
-                    send(fd, buffer.baseAddress! + offset, buffer.count - offset, noSignalFlag)
-                }
-                if n < 0 { code = errno }
-                return n
-            }
-            if sent >= 0 {
-                offset += sent
-            } else if wouldBlock(code) {
-                try await handle.ready(.write, bytesWritten: offset)
-            } else if code != EINTR {
-                throw .system(errno: code, operation: "send")
-            }
-        }
+        try await handle.sendAll(bytes)
     }
 
     /// Which halves of the connection ``shutdown(_:)`` closes.
@@ -246,17 +210,7 @@ public final class TCPStream: Sendable {
 
     /// Shuts down one or both halves of the connection. The descriptor stays open.
     public func shutdown(_ how: Shutdown) throws(NetError) {
-        #if canImport(Darwin)
-        let value = switch how { case .read: SHUT_RD; case .write: SHUT_WR; case .both: SHUT_RDWR }
-        #else
-        let value = switch how {
-        case .read: Int32(SHUT_RD)
-        case .write: Int32(SHUT_WR)
-        case .both: Int32(SHUT_RDWR)
-        }
-        #endif
-        let result = try handle.withDescriptor { fd in Glue.shutdown(fd, value) == 0 ? 0 : errno }
-        if result != 0 { throw .system(errno: result, operation: "shutdown") }
+        try handle.shutdown(how)
     }
 
     /// Sets `TCP_NODELAY`, which turns off Nagle's algorithm when `true`.

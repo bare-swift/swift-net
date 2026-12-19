@@ -4,6 +4,18 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `UDPSocket`: `bind`, `connect(to:)`, `send`, `send(_:to:)`, `receive`, `receiveFrom`, `peek`, `peekFrom`, `setBroadcast`, `localAddress`, `peerAddress` and `close`.
+- `UnixListener` and `UnixStream`: Unix domain stream sockets, with `pair()`, `shutdown` and the same read and write calls as `TCPStream`.
+- `UnixDatagram`: Unix domain datagram sockets, bound, unbound or paired.
+- `UnixSocketAddress`: a path, a Linux abstract name, or unnamed.
+- The async-io UDP and Unix socket tests (Phase 49, RFC-0047 follow-up).
+
+### Changed
+
+- `TCPStream` shares its read, write and shutdown code with the new socket types. Behaviour is unchanged.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

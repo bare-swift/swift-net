@@ -6,8 +6,9 @@ Per [RFC-0002](https://github.com/bare-swift/bare-swift/blob/main/rfcs/0002-test
 
 The TCP tests in `tests/async.rs` are ported in `AsyncTests.swift`: `tcp_connect`, `tcp_peek_read`, `tcp_reader_hangup`, `tcp_writer_hangup`, `tcp_duplex`, `shutdown` and `duplicate_socket_insert`.
 
+The UDP and Unix domain socket tests (added in 0.2) are ported in `DatagramAndUnixTests.swift`: `udp_send_recv`, `udp_connect`, `uds_connect`, `uds_send_recv`, `uds_send_to_recv_from`, `uds_reader_hangup`, `uds_writer_hangup` and `abstract_socket` (Linux only, as upstream).
+
 Not ported:
-- **UDP and Unix domain sockets.** `udp_send_recv`, `udp_connect`, `uds_connect`, `uds_send_recv`, `uds_send_to_recv_from`, `uds_reader_hangup`, `uds_writer_hangup` and `abstract_socket`. These socket types are out of scope for 0.1 (RFC-0047).
 - **`tests/timer.rs`.** The reactor has no timers (RFC-0047 D4.6). Timeouts use `Task.sleep` in `withTimeout`, which has its own test.
 - **`tests/block_on.rs`.** Swift concurrency supplies the executor, so there is no `block_on`.
 - **`tests/issue_182.rs`.** It resolves `google.com`. DNS is out of scope, and CI should not depend on the network.
@@ -17,6 +18,10 @@ Other differences:
 - `duplicate_socket_insert` wraps the listener in a second `Async`. Here it calls the internal `Reactor.register` on the listener's descriptor and expects `PollError.alreadyRegistered`.
 - `tcp_connect` checks `io::ErrorKind::ConnectionRefused`. Here it checks `NetError.system(errno: ECONNREFUSED, operation: "connect")`.
 - The tests' `spawn` (a thread running `block_on`) is a `Task`. `Timer::after` is `Task.sleep`.
+- Upstream `udp_connect` exercises a Unix stream listener despite its name. The port keeps that body under the same name.
+- `uds_connect` uses a fresh `mkdtemp` directory for the socket path instead of the `tempfile` crate.
+- `abstract_socket` uses a name with the process id appended, so parallel test runs on one host don't collide.
+- `Async<UdpSocket>`, `Async<UnixListener>`, `Async<UnixStream>` and `Async<UnixDatagram>` map to `UDPSocket`, `UnixListener`, `UnixStream` and `UnixDatagram`.
 
 ## Source: Rust `library/coretests/tests/net/parser.rs`
 
@@ -26,5 +31,6 @@ All nine tests are ported in `AddressTests.swift`. `Ipv4Addr`, `Ipv6Addr` and `I
 
 - `AddressFormatting`: RFC 5952 output, and range limits on octets, ports and groups.
 - `ReactorRules`: the RFC-0047 D4 rules. A cancelled read leaves the stream usable. An already-cancelled task throws without waiting. A cancelled write reports its progress. `close` wakes readers and `accept`. Concurrent readers get `concurrentAccess`. `withTimeout` works. `TCP_NODELAY` and IPv6 loopback also have tests.
+- `DatagramRules`: UDP over IPv6 (skipped when the host has no IPv6), datagram boundaries and truncation, `peerAddress` after `connect`, `close` waking a receiver, a cancelled receive leaving the socket usable, connected Unix datagrams, unnamed socket pairs, `shutdown(.write)` on a Unix stream, invalid Unix addresses, address descriptions, and binding a path that already exists.
 - `ReactorStress.cancelStorm` (N2): 1,000 reads on idle connections, cancelled at random points while data arrives. Each finishes exactly once, and no waiter is left behind.
 - `ReactorStress.thousandConnectionEcho` (N3): 1,000 concurrent connections, each echoing 64 bytes. It raises the open-file limit first.

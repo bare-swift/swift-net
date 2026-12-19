@@ -49,3 +49,20 @@ func tcpPair(reactor: Reactor = .shared) async throws -> (TCPStream, TCPStream) 
     let server = try await accepted.0
     return (client, server)
 }
+
+/// A fresh, empty temporary directory. `body` gets the path of a socket file inside it.
+func withSocketPath<R>(_ body: (String) async throws -> R) async throws -> R {
+    var template = Array("/tmp/swift-net-XXXXXX".utf8CString)
+    guard let dir = mkdtemp(&template) else { throw NetError.system(errno: errno, operation: "mkdtemp") }
+    let directory = String(cString: dir)
+    let path = directory + "/socket"
+    defer {
+        _ = unlink(path)
+        _ = rmdir(directory)
+    }
+    return try await body(path)
+}
+
+/// Whether this host can bind an IPv6 loopback socket. Some CI containers
+/// have no IPv6 at all, so IPv6 socket tests are skipped there.
+let ipv6LoopbackAvailable: Bool = (try? UDPSocket.bind(.v6(.loopback, port: 0)))?.close() != nil
