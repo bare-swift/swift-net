@@ -223,3 +223,30 @@ import Testing
         }
     }
 }
+
+@Suite struct Adopting {
+    @Test func adoptSocketPair() async throws {
+        var fds: [Int32] = [-1, -1]
+        #if canImport(Darwin)
+        let type = SOCK_STREAM
+        #else
+        let type = Int32(SOCK_STREAM.rawValue)
+        #endif
+        #expect(socketpair(AF_UNIX, type, 0, &fds) == 0)
+        let a = try UnixStream(adopting: fds[0])
+        let b = try UnixStream(adopting: fds[1])
+        try await a.write([1, 2, 3])
+        #expect(try await b.read().array == [1, 2, 3])
+        // The adopted descriptor is non-blocking: a read with nothing to read waits, and
+        // close wakes it.
+        let waiter = Task { try await b.read() }
+        try await Task.sleep(for: .milliseconds(20))
+        b.close()
+        await #expect(throws: NetError.closed) { try await waiter.value }
+        a.close()
+    }
+
+    @Test func adoptInvalidDescriptor() {
+        #expect(throws: NetError.self) { try UDPSocket(adopting: -1) }
+    }
+}

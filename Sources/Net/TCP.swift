@@ -26,6 +26,15 @@ public final class TCPListener: Sendable {
         self.handle = handle
     }
 
+    /// Takes ownership of `descriptor`, which must be a listening TCP socket.
+    ///
+    /// The descriptor is made non-blocking and close-on-exec and registered with `reactor`.
+    /// From then on this value closes it. On failure, the descriptor is closed. This is the
+    /// equivalent of async-io's `Async::new` for an existing socket.
+    public convenience init(adopting descriptor: Int32, reactor: Reactor = .shared) throws(NetError) {
+        self.init(handle: try SocketHandle.adopting(descriptor, reactor: reactor))
+    }
+
     /// Creates a socket bound to `address` and starts listening. `SO_REUSEADDR` is set.
     /// Bind to port 0 to get any free port, then read ``localAddress``.
     public static func bind(
@@ -110,6 +119,15 @@ public final class TCPStream: Sendable {
 
     init(handle: SocketHandle) {
         self.handle = handle
+    }
+
+    /// Takes ownership of `descriptor`, which must be a connected TCP socket.
+    ///
+    /// The descriptor is made non-blocking and close-on-exec and registered with `reactor`.
+    /// From then on this value closes it. On failure, the descriptor is closed. This is the
+    /// equivalent of async-io's `Async::new` for an existing socket.
+    public convenience init(adopting descriptor: Int32, reactor: Reactor = .shared) throws(NetError) {
+        self.init(handle: try SocketHandle.adopting(descriptor, reactor: reactor))
     }
 
     /// Connects to `address`.

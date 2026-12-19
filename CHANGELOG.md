@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `init(adopting:reactor:)` on `TCPListener`, `TCPStream`, `UDPSocket`, `UnixListener`, `UnixStream` and `UnixDatagram`: take ownership of an existing socket descriptor, as async-io's `Async::new` does. swift-signal uses it for its self-pipe; it also serves inherited sockets such as systemd socket activation.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
