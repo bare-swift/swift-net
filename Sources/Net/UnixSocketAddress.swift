@@ -81,8 +81,13 @@ public enum UnixSocketAddress: Sendable, Hashable, CustomStringConvertible {
         }
         let bytes = withUnsafeBytes(of: &storage) { Array($0[pathOffset..<pathOffset + count]) }
         if bytes[0] == 0 {
-            // Linux reports an unnamed socket with an empty abstract name on some paths.
+            #if os(Linux)
+            // A leading NUL marks an abstract name. A lone NUL is unnamed.
             self = bytes.count == 1 ? .unnamed : .abstract(Array(bytes.dropFirst()))
+            #else
+            // Darwin has no abstract names, and reports an unnamed socket as a zeroed path.
+            self = .unnamed
+            #endif
         } else {
             let end = bytes.firstIndex(of: 0) ?? bytes.endIndex
             self = end == 0 ? .unnamed : .path(String(decoding: bytes[..<end], as: UTF8.self))
