@@ -1,0 +1,32 @@
+name: Example
+
+# Builds and tests Examples/HTTPHello, then runs its in-process load test
+# (RFC-0047 N5). The numbers go in the job log for the gate retrospective.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  http-hello:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Examples/HTTPHello
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Swift
+        uses: SwiftyLab/setup-swift@latest
+        with:
+          swift-version: "6.4"
+      - name: Test
+        run: swift test -Xswiftc -strict-concurrency=complete
+      - name: Load test
+        run: swift run -c release HTTPLoad 64 500
