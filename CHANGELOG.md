@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - `UDPSocket`: `bind`, `connect(to:)`, `send`, `send(_:to:)`, `receive`, `receiveFrom`, `peek`, `peekFrom`, `setBroadcast`, `localAddress`, `peerAddress` and `close`.
