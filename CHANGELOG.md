@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `SocketAddress.resolve(host:port:family:)`: host-name lookup with the system's `getaddrinfo`, run on a detached thread so the calling task suspends instead of blocking a concurrency thread (RFC-0056 D1, after ureq 3.6.0's `DefaultResolver`). IP literals, bracketed or not, skip the lookup. Results keep the resolver's order, drop duplicates, and stop at `SocketAddress.maxResolvedAddresses` (16). Cancelling the task returns at once.
+- `IPFamily` (`.any`, `.ipv4Only`, `.ipv6Only`) to filter the results, as ureq's `IpFamily`.
+- `TCPStream.connect(host:port:family:reactor:)`: resolves, then tries each address in order and throws the last error if none connects.
+- `NetError.hostNotFound(_:)` and `NetError.resolve(host:code:)`. **Source-breaking** for an exhaustive `switch` over `NetError`, which is documented as non-frozen.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

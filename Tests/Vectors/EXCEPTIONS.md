@@ -11,7 +11,7 @@ The UDP and Unix domain socket tests (added in 0.2) are ported in `DatagramAndUn
 Not ported:
 - **`tests/timer.rs`.** The reactor has no timers (RFC-0047 D4.6). Timeouts use `Task.sleep` in `withTimeout`, which has its own test.
 - **`tests/block_on.rs`.** Swift concurrency supplies the executor, so there is no `block_on`.
-- **`tests/issue_182.rs`.** It resolves `google.com`. DNS is out of scope, and CI should not depend on the network.
+- **`tests/issue_182.rs`.** It resolves `google.com`, and CI should not depend on the network. The resolver has its own tests against `localhost` (see below).
 
 Other differences:
 - `Async<T>` wraps any `AsRawFd` type. Here there are concrete `TCPListener` and `TCPStream` types.
@@ -26,6 +26,12 @@ Other differences:
 ## Source: Rust `library/coretests/tests/net/parser.rs`
 
 All nine tests are ported in `AddressTests.swift`. `Ipv4Addr`, `Ipv6Addr` and `IpAddr` map to `IPv4Address`, `IPv6Address` and `IPAddress`. `SocketAddrV4` and `SocketAddrV6` parsing map to the internal `SocketAddress.parseV4` and `parseV6`, and `SocketAddr` maps to `SocketAddress`.
+
+## Source: ureq 3.6.0 `src/unversioned/resolver.rs`
+
+The resolver follows ureq's `DefaultResolver` (RFC-0056 D1): a lookup on a separate thread, `IpFamily` filtering, at most 16 addresses (`MAX_ADDRS`), and "host not found" when nothing is left. Its one test, `unknown_scheme`, checks URI validation, which belongs to the HTTP client, so it is not ported here. `ResolverTests.swift` adds tests for IP literals, family filtering, `localhost`, an unknown `.invalid` name, cancellation and `TCPStream.connect(host:port:)` falling through to the next address.
+
+Differences: ureq only spawns a thread when a resolve timeout is set; here every lookup runs on its own thread, because blocking a Swift concurrency thread is never safe. Timeouts are the caller's, with `withTimeout`.
 
 ## Added tests
 
