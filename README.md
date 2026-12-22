@@ -54,7 +54,7 @@ let client = try await UnixStream.connect(path: "/tmp/app.sock")
 - **Closing:** `close()` wakes any waiting task with `NetError.closed`. Streams also close when they're deinitialized.
 - **Existing sockets:** `init(adopting:)` takes ownership of a socket descriptor you already have, such as one inherited from a parent process.
 - **Concurrency:** one task may read while another writes. A second concurrent reader (or writer) gets `NetError.concurrentAccess`.
-- **Addresses:** `SocketAddress` parses numeric IPv4 and IPv6 addresses with Rust's `core::net` grammar. There's no DNS resolution.
+- **Addresses:** `SocketAddress` parses numeric IPv4 and IPv6 addresses with Rust's `core::net` grammar. `SocketAddress.resolve(host:port:family:)` looks up host names with the system's `getaddrinfo` on a thread of its own, and `TCPStream.connect(host:port:)` resolves and tries each address in turn (0.4).
 
 ## How it works
 
@@ -72,7 +72,7 @@ swift run -c release HTTPLoad 64 500      # 64 connections × 500 requests
 
 ## Scope
 
-swift-net covers TCP and UDP over IPv4 and IPv6, and Unix domain stream and datagram sockets (including Linux abstract addresses). TLS, DNS, io_uring and Windows are out of scope (RFC-0047).
+swift-net covers TCP and UDP over IPv4 and IPv6, and Unix domain stream and datagram sockets (including Linux abstract addresses). TLS, io_uring and Windows are out of scope (RFC-0047).
 
 ## License
 

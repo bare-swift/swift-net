@@ -47,9 +47,10 @@ tasks waiting to read (or to write) on the same stream at once is an error,
 
 ### Scope
 
-swift-net covers TCP and UDP over IPv4 and IPv6 with numeric addresses, and Unix domain
-stream and datagram sockets (including Linux abstract addresses). TLS, DNS resolution, io_uring
-and Windows are out of scope (RFC-0047).
+swift-net covers TCP and UDP over IPv4 and IPv6, and Unix domain stream and datagram sockets
+(including Linux abstract addresses). Host names resolve through the system's `getaddrinfo` on a
+thread of its own (``SocketAddress/resolve(host:port:family:)``, RFC-0056). TLS, io_uring and
+Windows are out of scope (RFC-0047).
 
 ## Topics
 
@@ -73,6 +74,7 @@ and Windows are out of scope (RFC-0047).
 ### Addresses
 
 - ``SocketAddress``
+- ``IPFamily``
 - ``IPAddress``
 - ``IPv4Address``
 - ``IPv6Address``

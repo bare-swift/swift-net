@@ -24,6 +24,11 @@ public enum NetError: Error, Sendable, Hashable, CustomStringConvertible {
     case concurrentAccess
     /// The reactor's poller failed.
     case poll(PollError)
+    /// The host name doesn't exist, or has no address in the requested ``IPFamily``.
+    case hostNotFound(String)
+    /// `getaddrinfo` failed for a reason other than an unknown name, such as a resolver
+    /// that can't be reached (`EAI_AGAIN`). `code` is the `EAI_*` value.
+    case resolve(host: String, code: Int32)
 
     /// The system error number, if this is a ``system(errno:operation:)`` error.
     public var errno: Int32? {
@@ -40,6 +45,8 @@ public enum NetError: Error, Sendable, Hashable, CustomStringConvertible {
         case .timedOut: "the operation timed out"
         case .concurrentAccess: "another task is already waiting on this socket in the same direction"
         case let .poll(error): "poller error: \(error)"
+        case let .hostNotFound(host): "host not found: \(host)"
+        case let .resolve(host, code): "resolving \(host) failed with getaddrinfo error \(code)"
         }
     }
 }
